@@ -173,6 +173,10 @@ def create_all_graph_components(
     - "icosahedral": Spherical icosahedral mesh for global domains.
       mesh_layout_kwargs: subdivisions, max_subdivisions, hierarchical, radius,
       grid_spacing.
+    - "triangular_hierarchy": EXPERIMENTAL. User-supplied nested triangular
+      meshes on the unit sphere, e.g. coarsened levels of an ICON grid.
+      mesh_layout_kwargs: mesh_levels, a list of (vertices (N, 3), faces (M, 3))
+      tuples, coarsest first. More than one level gives a hierarchical graph.
 
     mesh_layout_kwargs (for mesh_layout="rectilinear"):
     - mesh_node_spacing: float, distance between mesh nodes in coordinate units.
@@ -202,7 +206,10 @@ def create_all_graph_components(
     - "within_radius": Find all mesh nodes within radius of each grid node
     - "containing_rectangle": Find containing rectangle in rectilinear mesh
     - "containing_triangle": Find containing triangle in icosahedral mesh
-      (requires mesh_layout="icosahedral")
+      (requires mesh_layout="icosahedral" or "triangular_hierarchy").
+      m2g_connectivity_kwargs: grid_face_index, optional (num_decode_grid_nodes,)
+      index into the finest level's faces for every decoded grid node (-1:
+      search geometrically), e.g. the ancestor triangle of each ICON cell.
     """
     graph_components: dict[networkx.DiGraph] = {}
 
@@ -258,9 +265,13 @@ def create_all_graph_components(
 
     # containing_triangle is only defined for the icosahedral mesh; validate early
     # so the error is clear before any mesh construction is attempted
-    if m2g_connectivity == "containing_triangle" and mesh_layout != "icosahedral":
+    if m2g_connectivity == "containing_triangle" and mesh_layout not in (
+        "icosahedral",
+        "triangular_hierarchy",
+    ):
         raise ValueError(
-            f"containing_triangle method is only valid for mesh_layout='icosahedral'. "
+            f"containing_triangle method is only valid for mesh_layout='icosahedral' "
+            f"or 'triangular_hierarchy'. "
             f"Got mesh_layout='{mesh_layout}'"
         )
 
@@ -484,10 +495,48 @@ def create_all_graph_components(
             graph_components["m2m"].graph["crs"] = graph_crs
             grid_connect_graph.graph["crs"] = graph_crs
 
+    elif mesh_layout == "triangular_hierarchy":
+        # EXPERIMENTAL (local branch): nested triangular meshes supplied by the
+        # caller, e.g. an ICON grid coarsened along its bisection hierarchy
+        from weather_model_graphs.create.mesh.layouts.icosahedral import (
+            hierarchical_icosahedral_graph_from_meshes,
+        )
+
+        mesh_levels = mesh_layout_kwargs.get("mesh_levels")
+        if not mesh_levels:
+            raise ValueError(
+                "mesh_layout='triangular_hierarchy' requires mesh_layout_kwargs"
+                "=dict(mesh_levels=[(vertices, faces), ...]), coarsest first"
+            )
+        mesh_levels = [
+            (np.asarray(v, dtype=np.float64), np.asarray(f, dtype=np.int64))
+            for v, f in mesh_levels
+        ]
+        if len(mesh_levels) > 1 and m2m_connectivity != "hierarchical":
+            raise ValueError(
+                "several mesh_levels require m2m_connectivity='hierarchical'"
+            )
+        m2m = hierarchical_icosahedral_graph_from_meshes(
+            mesh_levels, radius=mesh_layout_kwargs.get("radius", 1.0)
+        )
+        m2m.graph["mesh_layout"] = "triangular_hierarchy"
+        graph_components["m2m"] = m2m
+        finest_vertices, finest_faces = mesh_levels[-1]
+        finest_level = len(mesh_levels) - 1
+        grid_connect_graph = m2m.subgraph(
+            [n for n, lvl in m2m.nodes(data="level") if lvl == finest_level]
+        ).copy()
+        grid_connect_graph.graph.update(m2m.graph)
+        for g in (grid_connect_graph, m2m):
+            g.graph["mesh_vertices"] = finest_vertices
+            g.graph["mesh_faces"] = finest_faces
+            if graph_crs is not None:
+                g.graph["crs"] = graph_crs
+
     else:
         raise NotImplementedError(
             f"mesh_layout='{mesh_layout}' is not yet supported. "
-            "Supported: 'rectilinear', 'icosahedral'."
+            "Supported: 'rectilinear', 'icosahedral', 'triangular_hierarchy'."
         )
 
     G_grid = create_grid_graph_nodes(xy=xy)
@@ -511,11 +560,6 @@ def create_all_graph_components(
         decode_grid = G_grid.subgraph(filter_nodes)
 
     if m2g_connectivity == "containing_triangle":
-        if mesh_layout != "icosahedral":
-            raise ValueError(
-                f"containing_triangle method is only valid for mesh_layout='icosahedral'. "
-                f"Got mesh_layout='{mesh_layout}'"
-            )
         G_m2g = connect_nodes_across_graphs(
             G_source=grid_connect_graph,
             G_target=decode_grid,
@@ -657,11 +701,12 @@ def connect_nodes_across_graphs(
     source_nodes_list = sorted(G_source.nodes)
     target_nodes_list = sorted(G_target.nodes)
 
+    spherical_layouts = ("icosahedral", "triangular_hierarchy")
     source_is_icosahedral = G_source.graph.get("mesh_layout", "").startswith(
-        "icosahedral"
+        spherical_layouts
     )
     target_is_icosahedral = G_target.graph.get("mesh_layout", "").startswith(
-        "icosahedral"
+        spherical_layouts
     )
     use_spherical = source_is_icosahedral or target_is_icosahedral
 
@@ -859,6 +904,7 @@ def connect_nodes_across_graphs(
             mesh_faces=mesh_faces,
             grid_lat_lon=grid_lat_lon,
             fallback_to_nearest=fallback_to_nearest,
+            grid_face_index=kwargs.get("grid_face_index"),
         )
 
         if edge_index.shape[1] == 0:

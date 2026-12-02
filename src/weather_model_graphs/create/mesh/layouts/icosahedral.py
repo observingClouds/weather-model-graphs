@@ -338,6 +338,7 @@ def connect_mesh_to_grid(
     mesh_faces: np.ndarray,
     grid_lat_lon: np.ndarray,
     fallback_to_nearest: bool = True,
+    grid_face_index: np.ndarray = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """
     Mesh to Grid connections (m2g).
@@ -357,6 +358,10 @@ def connect_mesh_to_grid(
     fallback_to_nearest : bool, optional
         Whether to fall back to nearest-neighbour if containment fails.
         Default is True.
+    grid_face_index : numpy.ndarray, optional
+        (N_grid,) face of each grid point if known (e.g. from the topology of
+        a nested grid), -1 where unknown. Known faces are used instead of the
+        geometric search; weights outside [0, 1] are clipped as usual.
 
     Returns
     -------
@@ -383,15 +388,31 @@ def connect_mesh_to_grid(
     mesh_indices, grid_indices, weights = [], [], []
     failed_points = 0
 
+    if grid_face_index is not None:
+        grid_face_index = np.asarray(grid_face_index)
+        if grid_face_index.shape != (len(grid_cartesian),):
+            raise ValueError(
+                f"grid_face_index has shape {grid_face_index.shape}, expected "
+                f"({len(grid_cartesian)},)"
+            )
+
     for grid_idx, point in enumerate(grid_cartesian):
-        face_idx, bary_weights = find_containing_triangle(
-            point,
-            mesh_vertices,
-            mesh_faces,
-            face_centroids,
-            centroid_tree,
-            k_candidates=10,
-        )
+        if grid_face_index is not None and grid_face_index[grid_idx] >= 0:
+            face_idx = int(grid_face_index[grid_idx])
+            bary_weights = barycentric_coordinates(
+                point, *mesh_vertices[mesh_faces[face_idx]]
+            )
+            if bary_weights is None:
+                face_idx = None
+        else:
+            face_idx, bary_weights = find_containing_triangle(
+                point,
+                mesh_vertices,
+                mesh_faces,
+                face_centroids,
+                centroid_tree,
+                k_candidates=10,
+            )
 
         # Clip negative weights (numerical noise near edges), renormalise to sum=1.
         # If all weights clip to zero (degenerate case), treat as a failed containment.
