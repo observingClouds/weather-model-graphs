@@ -613,7 +613,9 @@ def barycentric_coordinates(
     d21 = np.dot(v2, v1)
 
     denom = d00 * d11 - d01 * d01
-    if abs(denom) < 1e-12:
+    # relative threshold: denom scales with edge length**4, so an absolute one
+    # flags every triangle with edges below ~1e-3 (unit sphere) as degenerate
+    if abs(denom) <= 1e-12 * d00 * d11:
         return None
 
     v = (d11 * d20 - d01 * d21) / denom
