@@ -167,6 +167,19 @@ def create_hierarchical_icosahedral_mesh_graph(
         Directed graph with hierarchical mesh nodes and inter-level edges.
     """
     mesh_list = create_hierarchy_of_icosahedral_meshes(max_subdivisions, radius)
+    dg = hierarchical_icosahedral_graph_from_meshes(mesh_list, radius=radius)
+    dg.graph["max_subdivisions"] = max_subdivisions
+    return dg
+
+
+def hierarchical_icosahedral_graph_from_meshes(
+    mesh_list: list, radius: float = 1.0
+) -> nx.DiGraph:
+    """
+    Create a hierarchical mesh graph from a list of (vertices, faces) levels,
+    coarsest first. Node attribute `level` is the index in `mesh_list`.
+    """
+    max_subdivisions = len(mesh_list) - 1
 
     level_offsets = {}
     current_offset = 0
@@ -258,7 +271,7 @@ def create_hierarchical_icosahedral_mesh_graph(
                 )
 
     dg.graph["mesh_layout"] = "icosahedral_hierarchical"
-    dg.graph["max_subdivisions"] = max_subdivisions
+    dg.graph["num_levels"] = max_subdivisions + 1
     dg.graph["radius"] = radius
     dg.graph["level_offsets"] = level_offsets
     dg.graph["mesh_vertices_by_level"] = vertices_by_level

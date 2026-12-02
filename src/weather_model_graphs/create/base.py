@@ -393,19 +393,76 @@ def create_all_graph_components(
                     f"grid_spacing={grid_spacing}° mapped to subdivisions={refinement_level}"
                 )
 
+        regional = any(
+            k in mesh_layout_kwargs
+            for k in (
+                "num_levels",
+                "crop_to_grid_nodes_convex_hull",
+                "rotate_face_to_grid_mean",
+                "rotate_face_to_point",
+                "base_rotation",
+            )
+        )
         if hierarchical:
-            max_subdivisions = mesh_layout_kwargs.get("max_subdivisions", 3)
-            graph_components["m2m"] = create_hierarchical_icosahedral_mesh_graph(
-                max_subdivisions=max_subdivisions,
-                radius=radius,
-            )
-            grid_connect_graph = split_graph_by_edge_attribute(
-                graph_components["m2m"], "level"
-            )[0]
-            finest_vertices, finest_faces = generate_icosahedral_mesh(
-                refinement_level=max_subdivisions,
-                radius=radius,
-            )
+            if regional:
+                # EXPERIMENTAL (local branch): rotate, keep the finest
+                # `num_levels` levels and crop to the spherical convex hull of
+                # the grid while refining, so the global mesh at the finest
+                # level is never built
+                from weather_model_graphs.create.mesh.layouts.icosahedral import (
+                    hierarchical_icosahedral_graph_from_meshes,
+                    lat_lon_to_cartesian,
+                )
+                from weather_model_graphs.create.mesh.layouts.icosahedral_lam import (
+                    create_cropped_icosahedral_meshes,
+                )
+
+                grid_xyz = lat_lon_to_cartesian(xy[:, 1], xy[:, 0])
+                crop_xyz = None
+                if mesh_layout_kwargs.get("crop_to_grid_nodes_convex_hull", False):
+                    crop_xyz = grid_xyz
+                    if decode_mask is not None and mesh_layout_kwargs.get(
+                        "crop_to_decode_mask", True
+                    ):
+                        crop_xyz = grid_xyz[np.asarray(decode_mask, dtype=bool)]
+                rotate_point = mesh_layout_kwargs.get("rotate_face_to_point")
+                if mesh_layout_kwargs.get("rotate_face_to_grid_mean", False):
+                    rotate_point = grid_xyz.mean(axis=0)
+                    rotate_point /= np.linalg.norm(rotate_point)
+                splits = mesh_layout_kwargs.get("max_subdivisions", 3)
+                mesh_list = create_cropped_icosahedral_meshes(
+                    splits=splits,
+                    num_levels=mesh_layout_kwargs.get("num_levels", splits + 1),
+                    crop_xyz=crop_xyz,
+                    base_rotation=mesh_layout_kwargs.get("base_rotation"),
+                    rotate_face_to_point=rotate_point,
+                    rotate_face_index=mesh_layout_kwargs.get("rotate_face_index", 0),
+                )
+                graph_components["m2m"] = hierarchical_icosahedral_graph_from_meshes(
+                    mesh_list, radius=radius
+                )
+                finest_vertices, finest_faces = mesh_list[-1]
+            else:
+                max_subdivisions = mesh_layout_kwargs.get("max_subdivisions", 3)
+                graph_components["m2m"] = create_hierarchical_icosahedral_mesh_graph(
+                    max_subdivisions=max_subdivisions,
+                    radius=radius,
+                )
+                finest_vertices, finest_faces = generate_icosahedral_mesh(
+                    refinement_level=max_subdivisions,
+                    radius=radius,
+                )
+            # Connect the grid to the *finest* level. In the icosahedral
+            # hierarchy level 0 is the coarsest (PR #76 used level 0 here).
+            # Use a node-induced subgraph, so nodes without edges (possible
+            # after cropping) keep their position in the vertex numbering that
+            # `containing_triangle` uses.
+            m2m = graph_components["m2m"]
+            finest_level = max(lvl for _, lvl in m2m.nodes(data="level"))
+            grid_connect_graph = m2m.subgraph(
+                [n for n, lvl in m2m.nodes(data="level") if lvl == finest_level]
+            ).copy()
+            grid_connect_graph.graph.update(m2m.graph)
         else:
             subdivisions = mesh_layout_kwargs.get("subdivisions", 3)
             graph_components["m2m"] = create_flat_icosahedral_mesh_graph(
