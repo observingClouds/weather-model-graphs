@@ -1,0 +1,23 @@
+domain23 (level 7): 8 triangles, 131072 cells, centre 13.60N -57.83E
+tree level 4: 512 triangles, 289 nodes
+tree level 3: 2048 triangles, 1089 nodes
+tree level 2: 8192 triangles, 4225 nodes
+tree level 1: 32768 triangles, 16641 nodes
+query_dist = 0.0001  (longest_edge=0.0002, rel=0.8)
+wmg build: 57 s
+domain23: lattice 256x256 intervals, max deviation from an affine lattice 2.76 vertex spacings
+domain71 (level 7): 8 triangles, 131072 cells, centre 9.73N -48.33E
+tree level 4: 512 triangles, 289 nodes
+tree level 3: 2048 triangles, 1089 nodes
+tree level 2: 8192 triangles, 4225 nodes
+tree level 1: 32768 triangles, 16641 nodes
+query_dist = 0.0001  (longest_edge=0.0002, rel=0.8)
+wmg build: 58 s
+domain71: lattice 256x256 intervals, max deviation from an affine lattice 0.96 vertex spacings
+
+domain23: centre 13.60N -57.83E | domain71: centre 9.73N -48.33E
+ component |  edges A |  edges B | only A | only B | len rel. diff (median / max) | vdiff angle diff, deg (median / max)
+       m2m |   208134 |   208134 |      0 |      0 | 1.24% / 3.22% | 0.99 / 2.36
+       g2m |   393216 |   393216 |      0 |      0 | 1.49% / 3.79% | 1.47 / 2.42
+       m2g |   393216 |   393216 |      0 |      0 | 1.49% / 3.79% | 1.47 / 2.42
+g2m radius A/B: None

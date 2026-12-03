@@ -1,0 +1,7 @@
+domain23: slices [(5618205, 5634589), (5650973, 5667357), (5732893, 5749277)]...
+domain71: slices [(183740, 200124), (320334, 336718), (353102, 369486)]...
+cells in the same lattice position at the same index: 0.0%
+tree level 4: mesh nodes in the same order: 0.0%
+tree level 3: mesh nodes in the same order: 0.0%
+tree level 2: mesh nodes in the same order: 0.0%
+tree level 1: mesh nodes in the same order: 0.0%

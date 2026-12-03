@@ -1,0 +1,26 @@
+grid: 636212 points, 524288 interior
+graphcast face 0 is trimesh face 0
+query_dist = 0.0001  (longest_edge=0.0002, rel=0.8)
+wmg build: 207 s, peak RSS 5.0 GiB
+warning: Triangle containment failed for 4875/524288 (0.9%) grid points. Used nearest neighbour fallback.
+warning: Triangle containment failed for 4875/524288 (0.9%) grid points. Used nearest neighbour fallback.
+nodes level 2: wmg   3398  ref   3398  only-wmg 0  only-ref 0  max matched dist 3.8e-07
+nodes level 1: wmg  13591  ref  13590  only-wmg 1  only-ref 0  max matched dist 3.9e-07
+                extra node at lon/lat [-56.91754724  13.34781402], 3 same-level edges, nearest ref node 3.2e-04 away
+nodes level 0: wmg  54378  ref  54377  only-wmg 1  only-ref 0  max matched dist 4.2e-07
+                extra node at lon/lat [-56.91754724  13.34781402], 3 same-level edges, nearest ref node 1.6e-04 away
+   m2m level 0: wmg    324106  ref    323022  only-wmg    1084  only-ref       0
+                extra edges whose reverse is in ref: 1078; touching an extra node: 6; one-directional edges in ref: 1078
+   m2m level 1: wmg     80466  ref     79923  only-wmg     543  only-ref       0
+                extra edges whose reverse is in ref: 537; touching an extra node: 6; one-directional edges in ref: 537
+   m2m level 2: wmg     19854  ref     19590  only-wmg     264  only-ref       0
+                extra edges whose reverse is in ref: 264; touching an extra node: 0; one-directional edges in ref: 264
+       up 0->1: wmg     94611  ref     94607  only-wmg       4  only-ref       0
+     down 1->0: wmg     94611  ref     94607  only-wmg       4  only-ref       0
+       up 1->2: wmg     23514  ref     23513  only-wmg       1  only-ref       0
+     down 2->1: wmg     23514  ref     23513  only-wmg       1  only-ref       0
+           g2m: wmg   1219053  ref   1220734  only-wmg     363  only-ref    2044
+                only-wmg g2m edges: distance / radius in [0.9972, 1.0022]
+                only-ref g2m edges: distance / radius in [0.9973, 1.0042]
+           m2g: wmg   1562866  ref   1572864  only-wmg  290016  only-ref  300014
+m2g edges per interior grid point: {1: 4875, 2: 248, 3: 519165}

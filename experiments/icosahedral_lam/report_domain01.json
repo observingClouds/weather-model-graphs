@@ -1,0 +1,110 @@
+{
+  "build_seconds": 206.55413784831762,
+  "peak_rss_gib": 4.96551513671875,
+  "nodes_level2": {
+    "wmg": 3398,
+    "ref": 3398,
+    "only_wmg": 0,
+    "only_ref": 0,
+    "max_dist_matched": 3.7623334974534977e-07
+  },
+  "nodes_level1": {
+    "wmg": 13591,
+    "ref": 13590,
+    "only_wmg": 1,
+    "only_ref": 0,
+    "max_dist_matched": 3.8688046065748493e-07
+  },
+  "nodes_level0": {
+    "wmg": 54378,
+    "ref": 54377,
+    "only_wmg": 1,
+    "only_ref": 0,
+    "max_dist_matched": 4.190191526149871e-07
+  },
+  "m2m level 0": {
+    "wmg": 324106,
+    "ref": 323022,
+    "common": 323022,
+    "only_wmg": 1084,
+    "only_ref": 0,
+    "extra_reverse_in_ref": 1078,
+    "extra_touching_unmatched_node": 6,
+    "ref_one_directional": 1078
+  },
+  "m2m level 1": {
+    "wmg": 80466,
+    "ref": 79923,
+    "common": 79923,
+    "only_wmg": 543,
+    "only_ref": 0,
+    "extra_reverse_in_ref": 537,
+    "extra_touching_unmatched_node": 6,
+    "ref_one_directional": 537
+  },
+  "m2m level 2": {
+    "wmg": 19854,
+    "ref": 19590,
+    "common": 19590,
+    "only_wmg": 264,
+    "only_ref": 0,
+    "extra_reverse_in_ref": 264,
+    "extra_touching_unmatched_node": 0,
+    "ref_one_directional": 264
+  },
+  "up 0->1": {
+    "wmg": 94611,
+    "ref": 94607,
+    "common": 94607,
+    "only_wmg": 4,
+    "only_ref": 0
+  },
+  "down 1->0": {
+    "wmg": 94611,
+    "ref": 94607,
+    "common": 94607,
+    "only_wmg": 4,
+    "only_ref": 0
+  },
+  "up 1->2": {
+    "wmg": 23514,
+    "ref": 23513,
+    "common": 23513,
+    "only_wmg": 1,
+    "only_ref": 0
+  },
+  "down 2->1": {
+    "wmg": 23514,
+    "ref": 23513,
+    "common": 23513,
+    "only_wmg": 1,
+    "only_ref": 0
+  },
+  "g2m": {
+    "wmg": 1219053,
+    "ref": 1220734,
+    "common": 1218690,
+    "only_wmg": 363,
+    "only_ref": 2044,
+    "only-wmg_dist_over_radius": [
+      0.9972451727844295,
+      1.0021815413863984
+    ],
+    "only-ref_dist_over_radius": [
+      0.9972608575165507,
+      1.0042113072520649
+    ]
+  },
+  "m2g": {
+    "wmg": 1562866,
+    "ref": 1572864,
+    "common": 1272850,
+    "only_wmg": 290016,
+    "only_ref": 300014
+  },
+  "m2g_edges_per_grid_point": {
+    "1": 4875,
+    "2": 248,
+    "3": 519165
+  }
+}
